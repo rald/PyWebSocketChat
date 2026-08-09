@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Neumorphic Secure Chat Engine</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="app-wrapper">
+        <!-- MENU SIDE-DRAWER -->
+        <aside class="history-drawer" id="historyDrawer">
+            <div class="drawer-header">
+                <h3>Chat History</h3>
+                <button class="icon-btn" id="closeMenuBtn" aria-label="Close Menu">✕</button>
+            </div>
+            <div class="date-list" id="dateListContainer">
+                <!-- Dynamically filled with grouped SQLite Dates -->
+            </div>
+        </aside>
+
+        <!-- VIEW CHAT SCREEN -->
+        <div class="chat-container">
+            <header>
+                <div class="header-controls">
+                    <button class="icon-btn" id="openMenuBtn" aria-label="Open History Menu">📅</button>
+                    <div class="header-meta">
+                        <h2>Room Channel</h2>
+                        <div id="status">Connecting...</div>
+                    </div>
+                </div>
+                <button class="icon-btn" id="themeToggleBtn" aria-label="Toggle Theme">🌙</button>
+            </header>
+
+            <div class="history-banner" id="historyBanner" style="display: none;">
+                <p>Viewing History: <span id="activeDateLabel">None</span></p>
+                <button class="icon-btn" id="clearHistoryFilter" style="width:24px; height:24px; font-size:0.7rem;">✕</button>
+            </div>
+
+            <div id="messageList"></div>
+            
+            <form id="messageForm">
+                <div class="input-row">
+                    <input type="text" id="nicknameInput" placeholder="User" maxlength="32" autocomplete="off">
+                    <input type="text" id="messageInput" placeholder="Message..." maxlength="512" autocomplete="off">
+                    <button type="submit">Send</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // --- CLIENT MODEL ---
+        class ChatModel {
+            constructor(wsUrl) {
+                this.socket = new WebSocket(wsUrl);
+                this.onMessageReceived = null;
+                this.onValidationError = null;
+                this.onStatusChanged = null;
+                this.onHistorySynced = null;
+                
+                this.currentTheme = "dark"; 
+                this.groupedHistory = {}; 
+                this.selectedDateFilter = null;
+
+                this.socket.onopen = () => {
+                    if (this.onStatusChanged) this.onStatusChanged("Online");
+                    this.fetchHistoryFromDatabase();
+                };
+
+                this.socket.onclose = () => {
+                    if (this.onStatusChanged) this.onStatusChanged("Offline");
+                };
+
+                this.socket.onmessage = (event) => {
+                    const response = JSON.parse(event.data);
+                    if (response.type === "NEW_MESSAGE" && response.data.status === "success") {
+                        const msgData = response.data;
+                        
+                        if (!this.groupedHistory[msgData.date]) {
+                            this.groupedHistory[msgData.date] = [];
+                        }
+                        // FIXED: Replaced invalid .append() reference with native JavaScript .push()
+                        this.groupedHistory[msgData.date].push(msgData.message);
+                        
+                        if (this.onMessageReceived) {
+                            this.onMessageReceived(msgData.message, msgData.date);
+                        }
+                    } else if (response.type === "VALIDATION_FAILED") {
+                        if (this.onValidationError) this.onValidationError(response.data);
+                    } else if (response.type === "HISTORY_SYNC") {
+                        this.groupedHistory = response.data;
+                        if (this.onHistorySynced) this.onHistorySynced(this.groupedHistory);
+                    }
+                };
+            }
+
+            sendMessage(messageData) {
+                if (this.socket.readyState === WebSocket.OPEN) {
+                    this.socket.send(JSON.stringify({
+                        action: "add_message",
+                        payload: messageData
+                    }));
+                }
+            }
+
+            fetchHistoryFromDatabase() {
+                if (this.socket.readyState === WebSocket.OPEN) {
+                    this.socket.send(JSON.stringify({ action: "fetch_history" }));
+                }
+            }
+
+            toggleThemeState() {
+                this.currentTheme = this.currentTheme === "dark" ? "light" : "dark";
+                return this.currentTheme;
+            }
+        }
+
+        // --- CLIENT VIEW ---
+        class ChatView {
+            constructor() {
+                this.list = document.getElementById("messageList");
+                this.form = document.getElementById("messageForm");
+                this.nicknameInput = document.getElementById("nicknameInput");
+                this.messageInput = document.getElementById("messageInput");
+                this.statusLabel = document.getElementById("status");
+                this.themeButton = document.getElementById("themeToggleBtn");
+                
+                this.drawer = document.getElementById("historyDrawer");
+                this.openMenuBtn = document.getElementById("openMenuBtn");
+                this.closeMenuBtn = document.getElementById("closeMenuBtn");
+                this.dateListContainer = document.getElementById("dateListContainer");
+                this.historyBanner = document.getElementById("historyBanner");
+                this.activeDateLabel = document.getElementById("activeDateLabel");
+                this.clearHistoryFilter = document.getElementById("clearHistoryFilter");
+            }
+
+            bindSubmitMessage(handler) {
+                this.form.addEventListener("submit", (e) => {
+                    e.preventDefault();
+                    const text = this.messageInput.value.trim();
+                    const nickname = this.nicknameInput.value.trim() || "Anonymous";
+                    if (text) {
+                        handler({ nickname, text });
+                        this.messageInput.value = ""; 
+                    }
+                });
+            }
+
+            bindThemeToggle(handler) {
+                this.themeButton.addEventListener("click", () => handler());
+            }
+
+            bindMenuToggle() {
+                this.openMenuBtn.addEventListener("click", () => this.drawer.classList.add("open"));
+                this.closeMenuBtn.addEventListener("click", () => this.drawer.classList.remove("open"));
+            }
+
+            bindDateSelection(handler) {
+                this.dateListContainer.addEventListener("click", (e) => {
+                    if (e.target.classList.contains("date-item")) {
+                        const selectedDate = e.target.getAttribute("data-date");
+                        
+                        document.querySelectorAll(".date-item").forEach(el => el.classList.remove("active"));
+                        e.target.classList.add("active");
+                        
+                        handler(selectedDate);
+                        this.drawer.classList.remove("open");
+                    }
+                });
+            }
+
+            bindClearFilter(handler) {
+                this.clearHistoryFilter.addEventListener("click", () => {
+                    document.querySelectorAll(".date-item").forEach(el => el.classList.remove("active"));
+                    handler();
+                });
+            }
+
+            updateThemeDisplay(newTheme) {
+                if (newTheme === "light") {
+                    document.documentElement.setAttribute("data-theme", "light");
+                    this.themeButton.textContent = "☀️";
+                } else {
+                    document.documentElement.removeAttribute("data-theme");
+                    this.themeButton.textContent = "🌙";
+                }
+            }
+
+            renderDateMenu(groupedHistory) {
+                this.dateListContainer.innerHTML = "";
+                const dates = Object.keys(groupedHistory).sort();
+                
+                if(dates.length === 0) {
+                    this.dateListContainer.innerHTML = '<div style="text-align:center; opacity:0.6; font-size:0.85rem;">No history logged</div>';
+                    return;
+                }
+
+                dates.forEach(date => {
+                    const btn = document.createElement("div");
+                    btn.className = "date-item";
+                    btn.setAttribute("data-date", date);
+                    btn.textContent = date;
+                    this.dateListContainer.appendChild(btn);
+                });
+            }
+
+            renderChatDisplay(messages) {
+                this.list.innerHTML = "";
+                messages.forEach(msg => {
+                    const item = document.createElement("div");
+                    item.className = "chat-bubble";
+                    item.textContent = msg;
+                    this.list.appendChild(item);
+                });
+                this.list.scrollTop = this.list.scrollHeight;
+            }
+
+            appendRealtimeMessage(text) {
+                const item = document.createElement("div");
+                item.className = "chat-bubble";
+                item.textContent = text;
+                this.list.appendChild(item);
+                this.list.scrollTop = this.list.scrollHeight;
+            }
+
+            renderSystemError(errorText) {
+                const item = document.createElement("div");
+                item.className = "chat-bubble error-msg";
+                item.textContent = `⚠️ ${errorText}`;
+                this.list.appendChild(item);
+                this.list.scrollTop = this.list.scrollHeight;
+            }
+
+            renderStatus(text) {
+                this.statusLabel.textContent = text;
+                this.statusLabel.style.color = (text === "Online") ? "var(--accent-status)" : "#ef4444";
+            }
+
+            toggleHistoryBanner(visible, dateStr = "") {
+                if (visible) {
+                    this.activeDateLabel.textContent = dateStr;
+                    this.historyBanner.style.display = "flex";
+                } else {
+                    this.historyBanner.style.display = "none";
+                }
+            }
+        }
+
+        // --- CLIENT CONTROLLER ---
+        class ChatController {
+            constructor(model, view) {
+                this.model = model;
+                this.view = view;
+                
+                this.view.bindMenuToggle();
+                
+                this.view.bindSubmitMessage((messageData) => {
+                    if (this.model.selectedDateFilter) {
+                        this.handleClearFilter();
+                    }
+                    this.model.sendMessage(messageData);
+                });
+
+                this.view.bindThemeToggle(() => {
+                    this.view.updateThemeDisplay(this.model.toggleThemeState());
+                });
+
+                this.view.bindDateSelection((date) => {
+                    this.model.selectedDateFilter = date;
+                    this.view.toggleHistoryBanner(true, date);
+                    const filteredMessages = this.model.groupedHistory[date] || [];
+                    this.view.renderChatDisplay(filteredMessages);
+                });
+
+                this.view.bindClearFilter(() => this.handleClearFilter());
+                
+                this.model.onMessageReceived = (text, date) => {
+                    this.view.renderDateMenu(this.model.groupedHistory);
+                    if (!this.model.selectedDateFilter || this.model.selectedDateFilter === date) {
+                        this.view.appendRealtimeMessage(text);
+                    }
+                };
+
+                this.model.onValidationError = (err) => this.view.renderSystemError(err);
+                this.model.onStatusChanged = (status) => this.view.renderStatus(status);
+                
+                this.model.onHistorySynced = (groupedHistory) => {
+                    this.view.renderDateMenu(groupedHistory);
+                    this.loadAllMessagesFlattened();
+                };
+            }
+
+            handleClearFilter() {
+                this.model.selectedDateFilter = null;
+                this.view.toggleHistoryBanner(false);
+                this.loadAllMessagesFlattened();
+            }
+
+            loadAllMessagesFlattened() {
+                let allMessages = [];
+                const sortedDates = Object.keys(this.model.groupedHistory).sort();
+                sortedDates.forEach(date => {
+                    allMessages = allMessages.concat(this.model.groupedHistory[date]);
+                });
+                this.view.renderChatDisplay(allMessages);
+            }
+        }
+
+        // --- INITIALIZATION ---
+        document.addEventListener("DOMContentLoaded", () => {
+            const app = new ChatController(
+                new ChatModel("ws://185.125.171.77:8765"),
+                new ChatView()
+            );
+        });
+    </script>
+</body>
+</html>

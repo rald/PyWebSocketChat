@@ -1,0 +1,309 @@
+/* --- THEME VARIATION STATES --- */
+:root {
+    --bg-color: #1e222b;
+    --text-color: #cbd5e1;
+    --shadow-light: #2a303d;
+    --shadow-dark: #121419;
+    --accent-color: #60a5fa;
+    --accent-status: #4ade80;
+    --menu-width: 280px;
+}
+
+[data-theme="light"] {
+    --bg-color: #e0e8f0;
+    --text-color: #4a5568;
+    --shadow-light: #ffffff;
+    --shadow-dark: #b8c4d0;
+    --accent-color: #3b82f6;
+    --accent-status: #2563eb;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: var(--text-color);
+    transition: background-color 0.3s ease, box-shadow 0.3s ease, color 0.3s ease;
+}
+
+body {
+    background-color: var(--bg-color);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: hidden;
+}
+
+/* Updated: Fluid Wrapper Setup fills 100% of the viewport completely */
+.app-wrapper {
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    position: relative;
+    display: flex;
+    overflow: hidden;
+    background: var(--bg-color);
+}
+
+/* --- MENU SIDE-DRAWER SYSTEM --- */
+.history-drawer {
+    position: absolute;
+    top: 0;
+    left: calc(-1 * var(--menu-width));
+    width: var(--menu-width);
+    height: 100%;
+    background: var(--bg-color);
+    box-shadow: 6px 0 12px var(--shadow-dark);
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 16px;
+    transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.history-drawer.open {
+    left: 0;
+}
+
+.drawer-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.date-list {
+    flex-grow: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 6px;
+    -webkit-overflow-scrolling: touch;
+}
+
+.date-item {
+    padding: 12px;
+    border-radius: 12px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    background: var(--bg-color);
+    box-shadow: 3px 3px 6px var(--shadow-dark), -3px -3px 6px var(--shadow-light);
+}
+
+.date-item:active, .date-item.active {
+    box-shadow: inset 3px 3px 6px var(--shadow-dark), inset -3px -3px 6px var(--shadow-light);
+    color: var(--accent-color);
+}
+
+/* Main Chat Container Screen Area */
+.chat-container {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+    flex-shrink: 0;
+}
+
+/* Header Interface Structure */
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 12px;
+    margin-bottom: 8px;
+}
+
+.header-controls {
+    display: flex;
+    gap: 12px;
+}
+
+.header-meta h2 {
+    font-size: 1.2rem;
+    font-weight: 700;
+}
+
+#status {
+    font-size: 0.75rem;
+    font-weight: 600;
+    opacity: 0.9;
+}
+
+/* Interface Utility Controls */
+.icon-btn {
+    border: none;
+    outline: none;
+    width: 42px;
+    height: 42px;
+    font-size: 1.1rem;
+    border-radius: 50%;
+    background: var(--bg-color);
+    box-shadow: 4px 4px 8px var(--shadow-dark), -4px -4px 8px var(--shadow-light);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.icon-btn:active {
+    box-shadow: inset 3px 3px 6px var(--shadow-dark), inset -3px -3px 6px var(--shadow-light);
+}
+
+/* History Segment Container Info */
+.history-banner {
+    padding: 8px 12px;
+    border-radius: 10px;
+    margin-bottom: 12px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--bg-color);
+    box-shadow: inset 2px 2px 4px var(--shadow-dark), inset -2px -2px 4px var(--shadow-light);
+}
+
+.history-banner span { color: var(--accent-color); }
+
+/* Neumorphic Screen Area Frame */
+#messageList {
+    flex-grow: 1;
+    overflow-y: auto;
+    padding: 16px;
+    margin-bottom: 16px;
+    border-radius: 20px;
+    background: var(--bg-color);
+    box-shadow: inset 6px 6px 12px var(--shadow-dark), inset -6px -6px 12px var(--shadow-light);
+    -webkit-overflow-scrolling: touch;
+}
+
+.chat-bubble {
+    margin-bottom: 12px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    font-size: 0.95rem;
+    line-height: 1.4;
+    background: var(--bg-color);
+    box-shadow: 3px 3px 6px var(--shadow-dark), -3px -3px 6px var(--shadow-light);
+    word-break: break-word;
+}
+
+.error-msg { color: #ef4444; font-weight: 600; }
+
+/* Interactive Submission Forms */
+#messageForm {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-bottom: env(safe-area-inset-bottom, 16px); /* Adjusted for edge-to-edge screens */
+}
+
+.input-row { 
+    display: flex; 
+    flex-direction: column; 
+    gap: 10px; 
+    width: 100%; 
+}
+
+input {
+    border: none;
+    outline: none;
+    padding: 14px;
+    font-size: 0.95rem;
+    border-radius: 14px;
+    background: var(--bg-color);
+    box-shadow: inset 3px 3px 6px var(--shadow-dark), inset -3px -3px 6px var(--shadow-light);
+    width: 100%;
+}
+
+input:focus {
+    box-shadow: inset 2px 2px 4px var(--shadow-dark), inset -2px -2px 4px var(--shadow-light);
+}
+
+#nicknameInput { 
+    width: 100%; 
+}
+
+#messageInput { 
+    width: 100%; 
+}
+
+button[type="submit"] {
+    border: none;
+    outline: none;
+    padding: 14px 20px;
+    font-weight: 700;
+    font-size: 0.95rem;
+    border-radius: 14px;
+    background: var(--bg-color);
+    color: var(--accent-color);
+    box-shadow: 4px 4px 8px var(--shadow-dark), -4px -4px 8px var(--shadow-light);
+    cursor: pointer;
+    width: 100%;
+}
+
+button[type="submit"]:active {
+    box-shadow: inset 3px 3px 6px var(--shadow-dark), inset -3px -3px 6px var(--shadow-light);
+}
+
+/* Updated: Desktop Target View Overrides to remain full-screen fluid */
+@media (min-width: 768px) {
+    body {
+        padding: 0; /* Remove body padding */
+    }
+    
+    .app-wrapper {
+        max-width: 100vw; /* Stretch container to full width */
+        height: 100vh;
+        height: 100dvh;
+        max-height: none;
+        border-radius: 0; /* Remove app border radius */
+        box-shadow: none; /* Remove background card shadow shadow */
+    }
+    
+    .history-drawer {
+        position: relative;
+        left: 0 !important;
+        height: 100%;
+        border-radius: 0; /* Remove internal border radius */
+        box-shadow: none;
+        border-right: 1px solid var(--shadow-dark);
+        flex-shrink: 0;
+    }
+    
+    .chat-container {
+        width: 0;
+        flex-grow: 1;
+        flex-shrink: 1;
+        padding: 24px; /* Slightly more space on desktop layout */
+    }
+
+    .input-row {
+        flex-direction: row;
+        gap: 12px;
+    }
+    
+    #nicknameInput { 
+        width: 20%; /* Balanced ratio on wider viewports */
+    }
+    
+    #messageInput { 
+        flex-grow: 1;
+        width: auto;
+    }
+    
+    button[type="submit"] {
+        width: auto;
+        padding: 0 24px;
+    }
+    
+    #closeMenuBtn { display: none; }
+    #openMenuBtn { display: none; }
+}
